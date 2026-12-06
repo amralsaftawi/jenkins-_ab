@@ -73,3 +73,4 @@ dotnet test JenkinsLab.sln --configuration Release --no-build
 
 - Storage is in-memory only (no database).
 - The project is intentionally small and simple for CI/CD practice.
+# jenkins-lab
