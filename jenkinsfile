@@ -1,60 +1,106 @@
-pipeline
-{
+
+pipeline {
     agent none
 
-    stages
-    {
-        stage('Build')
-        {
-            agent { label 'build' } 
-            steps
-            {
-                echo 'Building...'
-                checkout scm 
-
-                sh 'dotnet --version'
-
-                sh 'dotnet restore MiniInventory/MiniInventory.csproj '
-                
-                sh 'dotnet build MiniInventory/MiniInventory.csproj ' 
-
-                stash name: 'publish-output', includes: 'publish/** '
-            } 
-        }
-        stage('Test')
-        {
-            agent { label 'test' } 
-              checkout scm 
-            steps
-            {
-                echo 'Testing...'
-                sh 'dotnet test MiniInventory/MiniInventory.csproj --logger trx --results-directory TestResults'
-            } 
-        }
-        stage('Deploy')
-        {
-            agent { label 'deploy' } 
-
-           
-
-            steps
-            {
-                echo 'Deploying...'
-                checkout scm 
-               
-        unstash 'publish-output'
-
-        sh 'docker build -t mini-inventory:${BUILD_NUMBER} .'
-
-        sh 'IMAGE_TAG=${BUILD_NUMBER} docker compose -f compose.yaml up -d --force-recreate'
-
-        sh 'docker ps --filter name=mini-inventory'
-
-        sh 'docker inspect --format="{{.State.Status}}" mini-inventory'
-            } 
-        } 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
     }
 
-        
-    
+    stages {
+
+        stage('Build') {
+            agent {
+                label 'build'
+            }
+
+            steps {
+                echo 'Building MiniInventory...'
+
+                checkout scm
+
+                sh 'dotnet restore MiniInventory/MiniInventory.csproj'
+
+                sh '''
+                    dotnet publish MiniInventory/MiniInventory.csproj \
+                        --configuration Release \
+                        --no-restore \
+                        --output publish
+                '''
+
+                stash name: 'publish-output',
+                      includes: 'publish/**'
+            }
+        }
+
+        stage('Test') {
+            agent {
+                label 'test'
+            }
+
+            steps {
+                echo 'Running MiniInventory tests...'
+
+                checkout scm
+
+                sh '''
+                    dotnet test MiniInventory.Tests/MiniInventory.Tests.csproj \
+                        --configuration Release
+                '''
+            }
+
+            post {
+                always {
+                    echo 'Test stage completed.'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            agent {
+                label 'deploy'
+            }
+
+            steps {
+                echo 'Deploying MiniInventory...'
+
+                checkout scm
+
+                unstash 'publish-output'
+
+                sh '''
+                    docker build \
+                        -t mini-inventory:${BUILD_NUMBER} \
+                        .
+                '''
+
+                sh '''
+                    IMAGE_TAG=${BUILD_NUMBER} \
+                    docker compose -f compose.yaml up -d --force-recreate
+                '''
+
+                sh 'docker ps --filter name=mini-inventory'
+
+                sh '''
+                    docker inspect \
+                        --format="{{.State.Status}}" \
+                        mini-inventory
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the stage logs.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
+        }
+    }
 }
