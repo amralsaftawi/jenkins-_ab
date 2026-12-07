@@ -17,8 +17,42 @@ pipeline
                 sh 'dotnet restore MiniInventory/MiniInventory.csproj '
                 
                 sh 'dotnet build MiniInventory/MiniInventory.csproj ' 
+
+                stash name: 'publish-output', includes: 'publish/** '
             } 
         }
+        stage('Test')
+        {
+            agent { label 'test' } 
+              checkout scm 
+            steps
+            {
+                echo 'Testing...'
+                sh 'dotnet test MiniInventory/MiniInventory.csproj --logger trx --results-directory TestResults'
+            } 
+        }
+        stage('Deploy')
+        {
+            agent { label 'deploy' } 
+
+           
+
+            steps
+            {
+                echo 'Deploying...'
+                checkout scm 
+               
+        unstash 'publish-output'
+
+        sh 'docker build -t mini-inventory:${BUILD_NUMBER} .'
+
+        sh 'IMAGE_TAG=${BUILD_NUMBER} docker compose -f compose.yaml up -d --force-recreate'
+
+        sh 'docker ps --filter name=mini-inventory'
+
+        sh 'docker inspect --format="{{.State.Status}}" mini-inventory'
+            } 
+        } 
     }
 
         
