@@ -1,0 +1,26 @@
+pipeline
+{
+    agent none
+
+    stages
+    {
+        stage('Build')
+        {
+            agent { label 'build' } 
+            steps
+            {
+                echo 'Building...'
+                checkout scm 
+
+                sh 'dotnet --version'
+
+                sh 'dotnet restore MiniInventory/MiniInventory.csproj '
+                
+                sh 'dotnet build MiniInventory/MiniInventory.csproj ' 
+            } 
+        }
+    }
+
+        
+    
+}
