@@ -8,7 +8,8 @@ public class ProductService
     {
         new Product(1, "Keyboard", 750),
         new Product(2, "Mouse", 350),
-        new Product(3, "Monitor", 4500)
+        new Product(3, "Monitor", 4500),
+        new Product(4, "Laptop", 15000) 
     };
 
     private int _nextId = 4;
