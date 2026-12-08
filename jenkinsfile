@@ -1,7 +1,10 @@
 
 pipeline {
     agent none
-
+    
+    triggers {
+        githubPush() 
+    } 
     options {
         timestamps()
         disableConcurrentBuilds()
